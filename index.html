@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NINJA 444 - Gerador de Sensi</title>
+    <style>
+        :root {
+            --bg-color: #0d0d12;
+            --card-bg: #15151e;
+            --primary: #00e5ff; 
+            --primary-hover: #00b3cc;
+            --text-light: #ffffff;
+            --text-muted: #8892b0;
+            --border-radius: 12px;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-light);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+        }
+
+        .app-container {
+            width: 95%;
+            max-width: 400px;
+            background-color: var(--card-bg);
+            border: 1px solid rgba(0, 229, 255, 0.2);
+            border-radius: var(--border-radius);
+            box-shadow: 0 0 30px rgba(0, 229, 255, 0.1);
+            padding: 25px;
+            box-sizing: border-box;
+        }
+
+        h1.logo {
+            text-align: center;
+            color: var(--primary);
+            font-size: 28px;
+            font-style: italic;
+            font-weight: 900;
+            text-shadow: 0 0 10px rgba(0, 229, 255, 0.5);
+            margin-bottom: 30px;
+        }
+
+        .step-title { font-size: 13px; font-weight: bold; color: var(--text-muted); margin-bottom: 10px; text-transform: uppercase; }
+        .step-title span { color: var(--primary); margin-right: 5px; }
+
+        .os-buttons { display: flex; gap: 10px; margin-bottom: 25px; }
+        .os-btn {
+            flex: 1; padding: 12px; background: transparent; border: 2px solid #2a2a35;
+            color: var(--text-muted); border-radius: var(--border-radius); font-weight: bold; cursor: pointer;
+        }
+        .os-btn.active { border-color: var(--primary); color: var(--primary); background: rgba(0, 229, 255, 0.1); }
+
+        .input-group input {
+            width: 100%; padding: 15px; background: #0d0d12; border: 2px solid #2a2a35;
+            border-radius: var(--border-radius); color: white; margin-bottom: 20px; box-sizing: border-box;
+        }
+
+        .btn-gerar {
+            width: 100%; padding: 18px; background: var(--primary); color: #000; border: none;
+            border-radius: var(--border-radius); font-weight: 900; cursor: pointer; text-transform: uppercase;
+        }
+
+        #scan-screen, #result-screen { display: none; text-align: center; }
+        .scanner-circle { width: 80px; height: 80px; border: 4px dashed var(--primary); border-radius: 50%; margin: 20px auto; animation: spin 2s linear infinite; }
+        @keyframes spin { 100% { transform: rotate(360deg); } }
+
+        .stats-box { background: #0d0d12; border: 1px solid #2a2a35; border-radius: 8px; padding: 15px; margin-top: 15px; }
+        .stat-item { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #222; }
+        .stat-label { font-weight: bold; font-size: 14px; }
+        .stat-value { color: var(--primary); font-weight: 900; }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <h1 class="logo">NINJA 444</h1>
+
+    <div id="main-screen">
+        <div class="step-title"><span>1.</span> SISTEMA OPERACIONAL</div>
+        <div class="os-buttons">
+            <button id="btn-android" class="os-btn active" onclick="selectOS('ANDROID')">ANDROID</button>
+            <button id="btn-ios" class="os-btn" onclick="selectOS('iOS')">iOS</button>
+        </div>
+
+        <div class="step-title"><span>2.</span> MODELO DO DISPOSITIVO</div>
+        <div class="input-group">
+            <input type="text" id="device-model" placeholder="Ex: iPhone 15 Pro Max...">
+        </div>
+
+        <button class="btn-gerar" onclick="iniciarEscaneamento()">GERAR SENSI VIP</button>
+    </div>
+
+    <div id="scan-screen">
+        <div class="scanner-circle"></div>
+        <p style="color:var(--primary)">PROCESSANDO ALGORITMO...</p>
+        <h2 id="scan-percentage">0%</h2>
+    </div>
+
+    <div id="result-screen">
+        <h2 style="color:var(--primary)">CONFIGURAÇÃO PRONTA</h2>
+        <p id="res-device" style="font-size: 12px; color: #888;"></p>
+        
+        <div class="stats-box">
+            <div class="stat-item"><span>GERAL</span><span class="stat-value" id="val-geral"></span></div>
+            <div class="stat-item"><span>PONTO VERMELHO</span><span class="stat-value" id="val-red"></span></div>
+            <div class="stat-item"><span>MIRA 2X</span><span class="stat-value" id="val-2x"></span></div>
+            <div class="stat-item"><span>MIRA 4X</span><span class="stat-value" id="val-4x"></span></div>
+        </div>
+
+        <div class="stats-box">
+            <div class="stat-item">
+                <span id="label-sistema" class="stat-label">DPI (LARGURA MÍNIMA)</span>
+                <span class="stat-value" id="val-sistema"></span>
+            </div>
+            <div class="stat-item"><span>BOTÃO DE ATIRAR</span><span class="stat-value" id="val-botao"></span></div>
+        </div>
+        <button onclick="location.reload()" style="background:none; border:1px solid var(--primary); color:var(--primary); width:100%; padding:10px; margin-top:15px; border-radius:8px; cursor:pointer;">VOLTAR</button>
+    </div>
+</div>
+
+<script>
+    let sistemaSelecionado = 'ANDROID';
+
+    function selectOS(os) {
+        sistemaSelecionado = os;
+        document.getElementById('btn-android').classList.toggle('active', os === 'ANDROID');
+        document.getElementById('btn-ios').classList.toggle('active', os === 'iOS');
+    }
+
+    function iniciarEscaneamento() {
+        const device = document.getElementById('device-model').value;
+        if (!device) return alert("Digite o modelo!");
+
+        document.getElementById('main-screen').style.display = 'none';
+        document.getElementById('scan-screen').style.display = 'block';
+        document.getElementById('res-device').innerText = "OTIMIZADO PARA: " + device.toUpperCase();
+
+        let p = 0;
+        let interval = setInterval(() => {
+            p += Math.floor(Math.random() * 20);
+            if (p >= 100) {
+                p = 100;
+                clearInterval(interval);
+                mostrarResultado();
+            }
+            document.getElementById('scan-percentage').innerText = p + "%";
+        }, 200);
+    }
+
+    function mostrarResultado() {
+        document.getElementById('scan-screen').style.display = 'none';
+        document.getElementById('result-screen').style.display = 'block';
+
+        // Sensi
+        document.getElementById('val-geral').innerText = Math.floor(Math.random() * 10 + 190);
+        document.getElementById('val-red').innerText = Math.floor(Math.random() * 5 + 195);
+        document.getElementById('val-2x').innerText = Math.floor(Math.random() * 10 + 185);
+        document.getElementById('val-4x').innerText = Math.floor(Math.random() * 10 + 180);
+        document.getElementById('val-botao').innerText = "47%";
+
+        const labelSis = document.getElementById('label-sistema');
+        const valSis = document.getElementById('val-sistema');
+
+        if (sistemaSelecionado === 'iOS') {
+            labelSis.innerText = "CURSORES (iOS)";
+            valSis.innerText = "120 (REFINADO)";
+        } else {
+            labelSis.innerText = "DPI (LARGURA MÍNIMA)";
+            valSis.innerText = "580";
+        }
+    }
+</script>
+</body>
+</html>
